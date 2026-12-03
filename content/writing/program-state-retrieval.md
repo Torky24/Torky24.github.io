@@ -67,7 +67,7 @@ print(DOCS["doc_4812"][2000:3500])   # read the one page that matters
 
 Two things fall out of this:
 
-1. **The context the model sees no longer grows with what it retrieves.** Across all 830 questions the median prompt was 22k tokens, and the biggest was 106k, comfortably under the 272k limit.
+1. **The context the model sees no longer grows with what it retrieves.** Across all 830 questions the median prompt was 22k tokens.
 2. **Something you choose limits retrieval, not the context window.** We cap the number of searches per question (10, or 20 in the tuned setting) and let the agent fetch as much as it wants per search.
 
 Same model, same retriever, same questions. The only thing we changed is the harness around the model.
