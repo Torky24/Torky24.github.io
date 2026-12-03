@@ -588,3 +588,54 @@ make('fig-psr-spray-and-pray', 720, 420, (a) => {
   a.t(640, 348, '~20k', { size: 13, fill: C.ochre, weight: 700 });
   a.t(508, 404, 'AND PRAY', { size: 22, fill: C.ochre, weight: 700, ls: 4 });
 });
+
+/* ── 15. BrowseComp-Plus: searches vs accuracy ───────────────── */
+// Same leaderboard entries as figure 4 (above 85% accuracy), with accuracy on the y axis.
+make('fig-browsecomp-accuracy', 720, 450, (a) => {
+  kicker(a, 'BrowseComp-Plus: every entry above 85% accuracy');
+  const X0 = 78, X1 = 690, Y0 = 380, Y1 = 70, lo = 84, hi = 96;
+  const lx = (v) => X0 + (Math.log(v / 6) / Math.log(300 / 6)) * (X1 - X0);
+  const ly = (v) => Y0 - ((v - lo) / (hi - lo)) * (Y0 - Y1);
+  a.t(X0 + 8, Y1 + 14, '↖ BETTER', { size: 11, fill: C.ochre, ls: 2 });
+  for (const v of [84, 86, 88, 90, 92, 94, 96]) {
+    a.raw(`<line x1="${X0}" x2="${X1}" y1="${ly(v)}" y2="${ly(v)}" stroke="${C.lapis}" stroke-opacity=".55" stroke-width="1"/>`);
+    a.t(X0 - 10, ly(v) + 4, `${v}%`, { size: 12, fill: C.mute, anchor: 'end' });
+  }
+  for (const v of [6, 10, 20, 50, 100, 200]) {
+    a.raw(`<line x1="${lx(v)}" x2="${lx(v)}" y1="${Y0}" y2="${Y0 + 6}" stroke="${C.mute}"/>`);
+    a.t(lx(v), Y0 + 22, String(v), { size: 12, fill: C.mute, anchor: 'middle' });
+  }
+  a.raw(`<line x1="${X0}" x2="${X1}" y1="${Y0}" y2="${Y0}" stroke="${C.mute}"/>`);
+  a.t((X0 + X1) / 2, Y0 + 50, 'Searches per question (log scale), fewer is better', { size: 12.5, fill: C.lime2, anchor: 'middle', cls: 's' });
+  a.raw(`<text x="22" y="${(Y0 + Y1) / 2}" class="s" font-size="12.5" fill="${C.lime2}" text-anchor="middle" transform="rotate(-90 22 ${(Y0 + Y1) / 2})">Accuracy, higher is better</text>`);
+  const ours = BCP[0], twin = BCP[5];
+  a.arrow([[lx(twin.s) - 7, ly(twin.acc) + 2], [lx(ours.s) + 11, ly(ours.acc) - 3]], { stroke: C.ochre, sw: 1.5, dash: '4 4' });
+  const slots = {
+    'LightOn, same model + retriever': [270, 281],
+    'TopK': [270, 305],
+    'LightOn, Console': [270, 329],
+    'Sail Research': [262, 190],
+    'Mixedbread': [262, 252],
+  };
+  for (const e of BCP) {
+    const x = lx(e.s), y = ly(e.acc);
+    if (e.ours) {
+      a.raw(`<rect x="${x - 8}" y="${y - 8}" width="16" height="16" fill="${C.ochre}"/>`);
+      a.t(X0 + 8, 350, `neuland.ai (ours) · ${e.acc.toFixed(1)}%`, { size: 13, weight: 700, fill: C.ochre });
+      a.t(X0 + 8, 368, `${e.s.toFixed(1)} searches per question`, { size: 12, fill: C.lime2 });
+      a.raw(`<path d="M${x} ${y + 9} L${x} 336" stroke="${C.ochre}" stroke-width="1" fill="none"/>`);
+      continue;
+    }
+    a.raw(`<rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="${e.twin ? C.lime : C.blue}"/>`);
+    const label = `${e.who} · ${e.acc.toFixed(1)}%`;
+    const slot = slots[e.who];
+    if (slot) {
+      a.raw(`<path d="M${x + 6} ${y} L${slot[0] - 6} ${slot[1] - 4}" stroke="${C.mute}" stroke-width="1" fill="none"/>`);
+      a.t(slot[0], slot[1], label, { size: 12, fill: e.twin ? C.lime : C.lime2 });
+    } else if (e.s > 100) {
+      a.t(x - 12, y + 4, label, { size: 12, fill: C.lime2, anchor: 'end' });
+    } else {
+      a.t(x + 12, y + 4, label, { size: 12, fill: C.lime2 });
+    }
+  }
+});

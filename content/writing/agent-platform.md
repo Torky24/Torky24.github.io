@@ -32,7 +32,7 @@ The one idea that holds it all together: **the stream is the truth**. Nothing im
 
 I built the agent harness behind these results. In our internal runs it reaches state-of-the-art results on Terminal-Bench 2.0 and 2.1, ahead of Codex and Claude Code, while using about three times fewer tokens than Codex. On Databricks’ OfficeQA Pro V2, where agents reason across two centuries of U.S. federal financial records, it beats Databricks Genie.
 
-Search agents are their own story, so I wrote about our BrowseComp-Plus entry [in a separate post](#/writing/browsecomp-plus).
+Search agents are their own story, so I wrote about that work, including our BrowseComp-Plus entry, [in a separate post](#/writing/program-state-retrieval).
 
 ## One loop for every turn
 

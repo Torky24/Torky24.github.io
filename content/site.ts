@@ -99,7 +99,7 @@ export const site: SiteConfig = {
         value: '#1',
         label: 'BrowseComp-Plus',
         text: 'Lowest calibration error of 76 entries, and the fewest searches of any entry above 85%.',
-        url: '#/writing/browsecomp-plus',
+        url: '#/writing/program-state-retrieval',
       },
       {
         value: '61%',

@@ -96,6 +96,16 @@ The real test is the 680 questions we never looked at while building the agent:
 
 [Fetch-then-Explore](https://arxiv.org/abs/2608.02097) is the interesting comparison, because it also keeps fetched pages out of the prompt, in a workspace. But it still pulls five results per search and reads them through tools. It found less of the evidence and spent 772k tokens per question to our 197k. The gap to both baselines holds even if you flip 37 of the judge’s verdicts against us. It also leads on [FRAMES](https://arxiv.org/abs/2409.12941), a multi-hop Wikipedia benchmark: 80.7% against 76.3% for the snippet REPL agent.
 
+## On the public leaderboard
+
+We also entered a version of the agent on the public [BrowseComp-Plus leaderboard](https://huggingface.co/spaces/Tevatron/BrowseComp-Plus). It runs in a patched RLM REPL where the agent decides how wide each search goes, with GPT-5 and the [Reason-ModernColBERT](https://huggingface.co/lightonai/Reason-ModernColBERT) retriever. Here’s every entry above 85% accuracy:
+
+![Scatter chart of the eight BrowseComp-Plus leaderboard entries above 85% accuracy, with searches per question on a log scale and accuracy. neuland.ai sits furthest left at 8.1 searches and 87.1% accuracy. LightOn's entry with the same model and retriever sits at 13.3 searches and 87.6%. The entries with higher accuracy use more searches, up to AI21's eight-agent system at 209 searches and 95.2%.](./media/fig-browsecomp-accuracy.svg "Public BrowseComp-Plus leaderboard, November 2026. The dashed line joins two entries with the same model and retriever.")
+
+Ours makes the fewest searches of any entry above 85%: 8.1 per question. The entries above it spend more to get there, all the way up to AI21’s, which coordinates eight agents and makes over 200 searches per question.
+
+The fairest comparison is LightOn’s entry, because it uses the same model and the same retriever, so the agent is the only thing that differs. It gets 87.6% with 13.3 searches per question. Ours reaches the same accuracy with **39% fewer searches**. It also has the lowest calibration error on the whole leaderboard (2.26%), so when it says it’s sure, it usually is.
+
 ## Where the gain comes from
 
 If the trolley is the trick, you should be able to break it by taking it away piece by piece. So we did.
@@ -143,7 +153,7 @@ Next up is getting smaller models to do this well, by distilling or fine-tuning 
 
 ## Acknowledgements
 
-This was a spare-time project with Ismail Ben Ayed, Harshal Nandigramwar, Syed Qutub, Gehad Dahami, Dietlind Zühlke, N’Dah Jean Kouagou and Axel-Cyrille Ngonga Ngomo, from neuland.ai, TU Munich, TH Köln and the Data Science Group at Paderborn University. The [research page](#/research/agentic-search) has the full tables and ablations, the [code is on GitHub](https://github.com/neulandAI/program-state-agents), and our leaderboard entry built on the same idea is in [this post](#/writing/browsecomp-plus).
+This was a spare-time project with Ismail Ben Ayed, Harshal Nandigramwar, Syed Qutub, Gehad Dahami, Dietlind Zühlke, N’Dah Jean Kouagou and Axel-Cyrille Ngonga Ngomo, from neuland.ai, TU Munich, TH Köln and the Data Science Group at Paderborn University. The [research page](#/research/agentic-search) has the full tables and ablations, and the [code is on GitHub](https://github.com/neulandAI/program-state-agents).
 
 ## Citation
 
