@@ -367,3 +367,224 @@ make('fig-documents-in-program', 720, 360, (a) => {
   for (let l = 0; l < 3; l++) a.rect(392, 256 + l * 9, 160 - l * 40, 4, { fill: C.lime2, stroke: 'none', sw: 0 });
   a.lines(380, 312, ['The model reads with code, so it can', 'afford to search wide.'], { size: 13, fill: C.lime2, cls: 's', lh: 19 });
 });
+
+/* ── 10. Program-state retrieval: where one search goes ──────── */
+// Paper Fig. 1: what one search returns, where it goes, and what it adds to the prompt.
+make('fig-psr-one-search', 720, 420, (a) => {
+  kicker(a, 'Where the results of one search go');
+  const cards = [
+    { x: 24, title: 'Reference agent', sub: 'the benchmark’s own', ret: '5 snippets', icons: 5, cost: 2560, costTxt: '≈ 2,560 tokens' },
+    { x: 253, title: 'Snippet REPL agent', sub: 'an RLM given a search tool', ret: '5 snippets', icons: 5, cost: 2300, costTxt: '≈ 2,300 tokens' },
+    { x: 482, title: 'Ours: document REPL', sub: 'documents as program state', ret: 'up to 50 documents', icons: 5, cost: 25, costTxt: '≈ 25 tokens + prints', ours: true },
+  ];
+  const W = 214;
+  cards.forEach((c, ci) => {
+    const hi = c.ours ? C.ochre : C.blue;
+    a.rect(c.x, 56, W, 344, { fill: c.ours ? C.umber : C.bg, stroke: c.ours ? C.ochre : C.lapis, sw: c.ours ? 2 : 1.5 });
+    if (c.ours) a.raw(`<rect x="${c.x}" y="56" width="${W}" height="5" fill="url(#${a.id}-d)"/>`);
+    a.t(c.x + 12, 84, c.title, { cls: 's', size: 15.5, weight: 700, fill: c.ours ? C.ochre : C.lime });
+    a.t(c.x + 12, 102, c.sub, { cls: 's', size: 12, fill: C.lime2 });
+    // what one search returns
+    a.t(c.x + 12, 128, 'ONE SEARCH RETURNS', { size: 10, fill: C.mute, ls: 1.5 });
+    for (let i = 0; i < c.icons; i++) {
+      if (c.ours) a.rect(c.x + 12 + i * 11, 136, 8, 11, { fill: C.lapis, stroke: C.ochre, sw: 1 });
+      else a.rect(c.x + 12 + i * 11, 138, 8, 8, { fill: C.blue, stroke: 'none', sw: 0 });
+    }
+    a.t(c.x + 12 + c.icons * 11 + 6, 146, c.ret, { size: 11.5, fill: C.lime2 });
+    // prompt
+    a.rect(c.x + 12, 162, W - 24, 92, { fill: C.ink, stroke: c.ours ? C.ochre : C.mute });
+    a.t(c.x + 22, 178, 'PROMPT · READ EVERY CALL', { size: 10, fill: c.ours ? C.ochre : C.mute, ls: 1 });
+    if (!c.ours) {
+      const n = ci === 0 ? 30 : 26;
+      for (let i = 0; i < n; i++) a.rect(c.x + 22 + (i % 15) * 12, 190 + Math.floor(i / 15) * 14, 9, 9, { fill: C.blue, stroke: 'none', sw: 0 });
+      a.t(c.x + 22, 242, 'grows with every search', { size: 11, fill: C.red });
+    } else {
+      a.t(c.x + 22, 198, '[search 3/10] k=30', { size: 11, fill: C.lime });
+      a.t(c.x + 22, 213, '-> 12 new documents', { size: 11, fill: C.lime2 });
+      for (let l = 0; l < 2; l++) a.rect(c.x + 22, 226 + l * 9, 110 - l * 40, 4, { fill: C.lime2, stroke: 'none', sw: 0 });
+    }
+    // program state
+    a.rect(c.x + 12, 268, W - 24, 72, { fill: 'none', stroke: c.ours ? C.ochre : C.mute, sw: 1.2, dash: '4 4' });
+    a.t(c.x + 22, 284, 'PROGRAM STATE', { size: 10, fill: c.ours ? C.ochre : C.mute, ls: 1 });
+    if (ci === 0) a.t(c.x + 22, 314, 'nothing', { size: 12, fill: C.mute });
+    if (ci === 1) {
+      a.t(c.x + 22, 308, 'fetched documents,', { size: 11.5, fill: C.lime2 });
+      a.t(c.x + 22, 326, 'read by a sub-model', { size: 11.5, fill: C.lime2 });
+    }
+    if (c.ours) {
+      for (let i = 0; i < 30; i++) a.rect(c.x + 22 + (i % 15) * 12, 294 + Math.floor(i / 15) * 18, 8, 14, { fill: C.lapis, stroke: C.blue, sw: 1 });
+      a.arrow([[c.x + W - 30, 270], [c.x + W - 30, 250]], { stroke: C.ochre, sw: 1.5 });
+    }
+    // cost per search
+    a.t(c.x + 12, 362, 'PROMPT COST PER SEARCH', { size: 10, fill: C.mute, ls: 1 });
+    const bw = Math.max(3, (c.cost / 2560) * (W - 24));
+    a.rect(c.x + 12, 370, bw, 8, { fill: c.ours ? C.ochre : C.red, stroke: 'none', sw: 0 });
+    a.t(c.x + 12, 394, c.costTxt, { size: 12, weight: 700, fill: c.ours ? C.ochre : C.lime });
+  });
+  a.t(696, 34, 'GPT-5 and the same retriever for all three', { size: 11, fill: C.mute, anchor: 'end' });
+});
+
+/* ── 11. Program-state retrieval: accuracy and tokens ─────────── */
+// Paper Table I: 150 development questions, GPT-5, dense retrieval. Tokens = input + output per question.
+const PSR = [
+  { who: 'Ours, cap 10', acc: 83.3, tok: 185, ours: true },
+  { who: 'Reference agent', acc: 69.3, tok: 895 },
+  { who: '+ summarised history', acc: 71.3, tok: 662 },
+  { who: '+ document tool', acc: 78.7, tok: 705 },
+  { who: '+ document tool, cap 10', acc: 70.0, tok: 264 },
+  { who: 'Snippet REPL agent', acc: 78.0, tok: 172 },
+  { who: 'Fetch-then-Explore', acc: 78.0, tok: 649 },
+];
+make('fig-psr-accuracy-tokens', 720, 380, (a) => {
+  kicker(a, 'Same 150 questions, same model, same retriever');
+  const L = 214, A0 = 232, AW = 190, T0 = 494, TW = 160;
+  a.t(A0, 70, 'ACCURACY', { size: 11, fill: C.pale, ls: 2 });
+  a.t(A0, 86, 'higher is better', { size: 11, fill: C.mute });
+  a.t(T0, 70, 'TOKENS PER QUESTION', { size: 11, fill: C.pale, ls: 2 });
+  a.t(T0, 86, 'lower is better', { size: 11, fill: C.mute });
+  PSR.forEach((r, i) => {
+    const y = 104 + i * 34 + (i ? 10 : 0);
+    const col = r.ours ? C.ochre : C.lime2;
+    a.t(L, y + 16, r.who.trim(), { size: 12.5, anchor: 'end', fill: r.ours ? C.ochre : C.lime2, weight: r.ours ? 700 : 400 });
+    const aw = (r.acc / 100) * AW;
+    a.rect(A0, y + 4, aw, 18, { fill: r.ours ? a.dither : C.lapis, stroke: r.ours ? C.ochre : C.blue, sw: r.ours ? 2 : 1 });
+    a.t(A0 + aw + 8, y + 18, `${r.acc.toFixed(1)}%`, { size: 12.5, fill: col, weight: r.ours ? 700 : 400 });
+    const tw = (r.tok / 1000) * TW;
+    a.rect(T0, y + 4, tw, 18, { fill: r.ours ? a.dither : C.lapis, stroke: r.ours ? C.ochre : C.blue, sw: r.ours ? 2 : 1 });
+    a.t(T0 + tw + 8, y + 18, `${r.tok}k`, { size: 12.5, fill: col, weight: r.ours ? 700 : 400 });
+  });
+  a.raw(`<line x1="24" x2="696" y1="${104 + 34 + 2}" y2="${104 + 34 + 2}" stroke="${C.lapis}" stroke-width="1"/>`);
+  a.t(24, 362, 'Rows marked + are the benchmark’s agent with one change. Tokens: input plus output.', { size: 12, fill: C.mute, cls: 's' });
+});
+
+/* ── 12. Program-state retrieval: searching wider ─────────────── */
+// Paper Fig. 3 / Table I: accuracy at 5 per search vs a wide setting, and the median final prompt.
+const WIDE = [
+  { who: 'Reference + document tool', sub: 'cap 10 · 25 snippets go into the prompt', n: 70.0, w: 75.3, p0: '35.7k', p1: '127.9k' },
+  { who: 'Snippet REPL agent', sub: '25 snippets printed into the prompt', n: 78.0, w: 74.7, p0: '24.1k', p1: '26.7k' },
+  { who: 'Ours: document REPL', sub: '~29 documents, kept in the program', n: 70.0, w: 83.3, p0: '21.1k', p1: '19.9k', ours: true },
+];
+make('fig-psr-search-wide', 720, 356, (a) => {
+  kicker(a, 'What searching wider buys each agent');
+  const X0 = 322, X1 = 548, lo = 65, hi = 90;
+  const x = (v) => X0 + ((v - lo) / (hi - lo)) * (X1 - X0);
+  // legend
+  a.raw(`<circle cx="${X0 + 4}" cy="66" r="5" fill="none" stroke="${C.lime2}" stroke-width="2"/>`);
+  a.t(X0 + 16, 70, '5 per search', { size: 11.5, fill: C.lime2 });
+  a.raw(`<circle cx="${X0 + 128}" cy="66" r="5" fill="${C.lime2}"/>`);
+  a.t(X0 + 140, 70, 'wide', { size: 11.5, fill: C.lime2 });
+  a.t(X0, 96, 'ACCURACY', { size: 11, fill: C.pale, ls: 2 });
+  a.t(576, 96, 'MEDIAN PROMPT', { size: 11, fill: C.pale, ls: 2 });
+  const Y0 = 112, RH = 62;
+  for (const v of [65, 70, 75, 80, 85, 90]) {
+    a.raw(`<line x1="${x(v)}" x2="${x(v)}" y1="${Y0}" y2="${Y0 + 3 * RH}" stroke="${C.lapis}" stroke-opacity=".55"/>`);
+    a.t(x(v), Y0 + 3 * RH + 18, `${v}%`, { size: 11.5, fill: C.mute, anchor: 'middle' });
+  }
+  WIDE.forEach((r, i) => {
+    const cy = Y0 + i * RH + RH / 2;
+    const col = r.ours ? C.ochre : r.w < r.n ? C.red : C.blue;
+    a.t(24, cy - 3, r.who, { cls: 's', size: 14, weight: 700, fill: r.ours ? C.ochre : C.lime });
+    a.t(24, cy + 15, r.sub, { cls: 's', size: 11.5, fill: C.lime2 });
+    const dir = r.w > r.n ? 1 : -1;
+    a.arrow([[x(r.n) + dir * 7, cy], [x(r.w) - dir * 8, cy]], { stroke: col, sw: r.ours ? 3 : 2 });
+    a.raw(`<circle cx="${x(r.n)}" cy="${cy}" r="6" fill="${C.bg}" stroke="${col}" stroke-width="2"/>`);
+    a.raw(`<circle cx="${x(r.w)}" cy="${cy}" r="6" fill="${col}"/>`);
+    const lab = `${r.w > r.n ? '+' : '−'}${Math.abs(r.w - r.n).toFixed(1)}`;
+    a.t(x(Math.max(r.n, r.w)) + 14, cy + 4, lab, { size: 12, fill: col, weight: 700 });
+    a.t(576, cy + 4, `${r.p0} → ${r.p1}`, { size: 12.5, fill: r.ours ? C.ochre : r.p1 === '127.9k' ? C.red : C.lime2, weight: r.ours ? 700 : 400 });
+  });
+  a.t(24, 342, '150 questions, GPT-5. Snippet REPL agent uncapped; the other two capped at 10 searches.', { size: 12, fill: C.mute, cls: 's' });
+});
+
+/* ── Pixel sprites for the memes (original characters) ────────── */
+function sprite(a, x, y, rows, pal, s = 5) {
+  rows.forEach((r, j) => [...r].forEach((ch, i) => {
+    if (pal[ch]) a.raw(`<rect x="${x + i * s}" y="${y + j * s}" width="${s}" height="${s}" fill="${pal[ch]}"/>`);
+  }));
+}
+const SKIN = C.lime, HAIR = C.umber;
+const KID = ['...hhhh...', '..hhhhhh..', '..ffffff..', '..fefffe..', '..ffffff..', '..mffffm..', '..fmmmmf..', '....ff....', '..bbbbbb..', '.bbbbbbbb.', '.fbbbbbbf.', '.fbbbbbbf.', '..bbbbbb..', '..ll..ll..', '..ll..ll..', '.kkk..kkk.'];
+const MID = ['d.hhhhhh.d', '..hhhhhh..', 'd.ffffff.d', '..gggggg..', '..gefgeg..', '..ffffff..', '..fommof..', '..ffoof...', 'f.bbbbbb.f', 'fbbbbbbbbf', '.bbbbbbbb.', '..bbbbbb..', '..bbbbbb..', '..ll..ll..', '..ll..ll..', '.kkk..kkk.'];
+const SAGE = ['..hhhhhh..', '.hhhhhhhh.', '.hffffffh.', '.gggggggg.', '.hggfgggh.', '.hffffffh.', '.hffmmffh.', '..ffffff..', '..bbbbbb..', '.bbbbbbbb.', '.fbbbbbbf.', '.fbbbbbbf.', '..bbbbbb..', '..ll..ll..', '..ll..ll..', '.kkk..kkk.'];
+
+function bubble(a, x, y, w, h, lines, o = {}) {
+  const { stroke = C.lime2, fill = C.ink, tx, ty, color = C.lime, size = 12.5, lh = 17, weight = 400 } = o;
+  a.rect(x, y, w, h, { fill, stroke, sw: 2 });
+  if (tx != null) {
+    const bx = Math.min(Math.max(tx, x + 14), x + w - 26);
+    a.raw(`<path d="M${bx} ${y + h - 1} L${tx} ${ty} L${bx + 14} ${y + h - 1} Z" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-linejoin="miter"/>`);
+    a.raw(`<rect x="${bx + 1}" y="${y + h - 3}" width="12" height="4" fill="${fill}"/>`);
+  }
+  a.lines(x + 12, y + 22, lines, { size, fill: color, lh, weight });
+}
+
+/* ── 13. Meme: the top-k bell curve (IQ bell-curve layout, original characters) ── */
+make('fig-psr-bell-curve', 720, 390, (a) => {
+  kicker(a, 'How wide should each search be?');
+  const B = 318, mu = 360, sg = 100, H = 200;
+  const g = (x) => B - H * Math.exp(-((x - mu) ** 2) / (2 * sg * sg));
+  const area = (x0, x1) => { let d = `M${x0} ${B}`; for (let x = x0; x <= x1; x += 2) d += ` L${x} ${g(x).toFixed(1)}`; return d + ` L${x1} ${B} Z`; };
+  // bands, darker toward the tails, like the original chart
+  const bands = [[-3.3, -2, C.deep], [-2, -1, C.lapis], [-1, 1, C.blue], [1, 2, C.lapis], [2, 3.3, C.deep]];
+  for (const [k0, k1, col] of bands) a.raw(`<path d="${area(mu + k0 * sg, mu + k1 * sg)}" fill="${col}" opacity="${col === C.blue ? 0.55 : 0.8}"/>`);
+  a.raw(`<path d="${area(mu - 3.3 * sg, mu + 3.3 * sg)}" fill="none" stroke="${C.pale}" stroke-width="2"/>`);
+  for (const k of [-3, -2, -1, 0, 1, 2, 3]) {
+    const x = mu + k * sg;
+    a.raw(`<line x1="${x}" x2="${x}" y1="${g(x)}" y2="${B + 6}" stroke="${C.pale}" stroke-opacity=".6" stroke-dasharray="3 4"/>`);
+    a.t(x, B + 22, String(100 + k * 15), { size: 12, fill: C.lime2, anchor: 'middle' });
+  }
+  [['0.1%', -3.25], ['2%', -2.3], ['14%', -1.5], ['34%', -0.5], ['34%', 0.5], ['14%', 1.5], ['2%', 2.3], ['0.1%', 3.25]].forEach(([s, k]) =>
+    a.t(mu + k * sg, B - 8, s, { size: 11, fill: C.lime, anchor: 'middle' }));
+  a.raw(`<line x1="24" x2="696" y1="${B}" y2="${B}" stroke="${C.mute}"/>`);
+  a.t(360, 368, 'IQ score', { size: 12.5, fill: C.lime2, anchor: 'middle', cls: 's' });
+  // the three people, standing where the original puts them
+  const pal = (shirt) => ({ h: HAIR, f: SKIN, e: C.ink, m: C.ink, b: shirt, l: C.lapis, k: C.mute, g: C.ink, o: C.red, d: C.pale });
+  const top = B - 82, L = mu - 2.75 * sg, R = mu + 2.75 * sg;
+  sprite(a, L - 25, top, KID, pal(C.blue));
+  sprite(a, mu - 25, top, MID, pal(C.red));
+  sprite(a, R - 25, top, SAGE, pal(C.ochre));
+  // bubbles
+  bubble(a, 24, 150, 168, 60, ['just max out', 'top-k lol'], { tx: L, ty: top - 6 });
+  bubble(a, 226, 52, 268, 132, ['NOOO you have to engineer it!!', 'query rewriting, HyDE, hybrid', 'BM25 + dense, a reranker,', 'tuned chunk sizes, and keep', 'top-k = 5 or the context', 'explodes!!1'], { stroke: C.red, color: C.lime, tx: mu, ty: top - 6 });
+  bubble(a, 528, 150, 168, 60, ['just max out', 'top-k'], { stroke: C.ochre, color: C.ochre, weight: 700, tx: R, ty: top - 6 });
+});
+
+/* ── 14. Meme: spray and pray ────────────────────────────────── */
+make('fig-psr-spray-and-pray', 720, 420, (a) => {
+  kicker(a, 'Spray and pray');
+  const pal = { h: HAIR, f: SKIN, e: C.ink, m: C.ink, b: C.ochre, l: C.lapis, k: C.mute, g: C.ink };
+  sprite(a, 34, 214, SAGE, pal);
+  // hose
+  a.raw(`<path d="M80 270 L118 262" stroke="${C.mute}" stroke-width="6"/>`);
+  a.rect(116, 254, 18, 16, { fill: C.ochre, stroke: 'none', sw: 0 });
+  a.t(34, 196, 'the agent', { size: 12, fill: C.lime2 });
+  // spray of documents, a deterministic fan
+  let seed = 7; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 46; i++) {
+    const ang = -0.95 + rnd() * 0.9, r = 30 + rnd() * 290;
+    const x = 140 + r * Math.cos(ang), y = 262 + r * Math.sin(ang) * 0.8 + (rnd() - 0.5) * r * 0.25;
+    if (x > 420 || y < 120) continue;
+    const rot = (rnd() * 50 - 25).toFixed(0);
+    a.raw(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot})"><rect x="-6" y="-8" width="12" height="16" fill="${C.lapis}" stroke="${C.blue}" stroke-width="1"/><rect x="-3" y="-4" width="6" height="1.6" fill="${C.pale}"/><rect x="-3" y="0" width="5" height="1.6" fill="${C.pale}"/></g>`);
+  }
+  a.t(150, 84, 'search(q, k=50)', { size: 14, fill: C.ochre, weight: 700 });
+  a.t(150, 104, 'again. and again. and again.', { size: 12, fill: C.lime2 });
+  a.t(172, 404, 'SPRAY', { size: 22, fill: C.ochre, weight: 700, ls: 4 });
+  // the program state
+  a.rect(440, 70, 256, 176, { fill: C.deep, stroke: C.blue });
+  a.t(452, 90, 'PROGRAM STATE', { size: 11, fill: C.pale, ls: 2 });
+  a.t(452, 112, 'DOCS = {', { size: 13, fill: C.lime });
+  for (let i = 0; i < 48; i++) a.rect(462 + (i % 12) * 19, 122 + Math.floor(i / 12) * 22, 14, 18, { fill: C.lapis, stroke: C.blue, sw: 1 });
+  a.t(452, 226, '}  # ~640k tokens held', { size: 11.5, fill: C.mute });
+  a.arrow([[400, 150], [434, 150]], { stroke: C.ochre, sw: 2 });
+  // the prayer
+  a.arrow([[568, 248], [568, 312]], { stroke: C.ochre, sw: 2 });
+  a.t(560, 276, 'grep_docs(r"…")', { size: 12, fill: C.ochre, anchor: 'end' });
+  a.t(560, 294, 'the praying is a regex', { size: 11.5, fill: C.lime2, anchor: 'end' });
+  a.rect(508, 316, 120, 52, { fill: C.ink, stroke: C.ochre, sw: 2 });
+  a.t(520, 336, 'PROMPT', { size: 11, fill: C.ochre, ls: 2 });
+  a.rect(520, 346, 70, 4, { fill: C.lime2, stroke: 'none', sw: 0 });
+  a.rect(520, 355, 44, 4, { fill: C.lime2, stroke: 'none', sw: 0 });
+  a.t(640, 348, '~20k', { size: 13, fill: C.ochre, weight: 700 });
+  a.t(508, 404, 'AND PRAY', { size: 22, fill: C.ochre, weight: 700, ls: 4 });
+});
