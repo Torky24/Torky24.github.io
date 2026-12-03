@@ -13,13 +13,9 @@ So you want your search agent to answer harder questions. Ask around and you’l
 
 None of that is bad advice. But all of it rests on one assumption: every document the agent retrieves has to go into the model’s prompt. Drop that assumption and most of the list goes away.
 
-That’s the whole idea of a paper we just finished, and it fits in one meme:
-
 ![The IQ bell-curve meme. On the left tail, a simple character says "just do wide searches lol". In the middle, a crying character with glasses shouts that you can’t just do wide searches: you need query decomposition, a reranker, context summarisation, stale-result masking and top-k of 5, or you’ll get context rot. On the right tail, a calm hooded character says "just do wide searches".](./media/bell-curve.png "The guy on the right says the same thing as the guy on the left. He just has a harness and 830 questions of evidence.")
 
 To be fair to the guy in the middle, everything on his list is real, published work: [HyDE](https://arxiv.org/abs/2212.10496) for rewriting queries, [ReSum](https://arxiv.org/abs/2509.13313) for summarising history, [masking stale tool results](https://arxiv.org/abs/2606.00408), all of it driven by [context rot](https://www.trychroma.com/research/context-rot). It all works. It just works *inside* the assumption.
-
-The rest of this post is about why the guy on the right is right, and what you have to build before you’re allowed to agree with him.
 
 ## A library with a very eager assistant
 
@@ -35,7 +31,7 @@ A sensible person would do something else. Leave the books on a trolley next to 
 
 Let’s put numbers on the notebook. [BrowseComp-Plus](https://arxiv.org/abs/2508.06600) is our testbed: 830 hard questions from [BrowseComp](https://arxiv.org/abs/2504.12516) over a fixed corpus of about 100k web pages, with labels for which documents hold the answer. The search agent that ships with it gets five results per search, each cut to its first 512 tokens. That’s 2,560 tokens stapled on per search. It averages about 21 searches per question, so its median final prompt is 63.5k tokens. Fine so far.
 
-Now try it the way the guy on the right wants: whole documents, wide searches. When our agent did that, it ended up holding a median of **638k tokens** of documents per question. GPT-5 takes at most 272k tokens of input. That doesn’t go in the notebook. It isn’t even close.
+That’s the standard harness. Our agent searches wide and keeps whole documents, and it ends up holding a median of **638k tokens** of documents per question. In the standard harness, all of that would have to go into the prompt. GPT-5 takes at most 272k tokens of input, so it doesn’t fit. It isn’t even close.
 
 And even when it fits, a fat prompt isn’t free. Models read worse as prompts grow, even when the answer is sitting right there. Chroma calls this [context rot](https://www.trychroma.com/research/context-rot), and it’s the long-running version of [lost in the middle](https://arxiv.org/abs/2307.03172). On the questions where the reference agent had already found every piece of evidence, it still got only 83% right, and on its longest prompts that fell to 29%.
 
@@ -43,7 +39,7 @@ So in the standard harness, top-k isn’t really a retrieval decision. **It’s 
 
 ## Put the documents on the trolley
 
-Here’s the harness. The agent works inside a Python REPL, the one from [recursive language models](https://arxiv.org/abs/2512.24601) (RLMs) by Alex Zhang, Tim Kraska and Omar Khattab. If you haven’t read [Alex’s original blog post](https://alexzhang13.github.io/blog/2025/rlm/), go do that. An RLM never puts its long input in the prompt. The input is a variable in a REPL, the model pokes at it with code, and it only sees what its code prints.
+Here’s the harness. The agent runs in the Python REPL from [recursive language models](https://arxiv.org/abs/2512.24601) (RLMs) by Alex Zhang, Tim Kraska and Omar Khattab ([blog post](https://alexzhang13.github.io/blog/2025/rlm/)). An RLM keeps its long input out of the prompt as a variable in the REPL. The model reads it with code and only sees what its code prints.
 
 That REPL isn’t our idea, and neither is [code as the agent’s action space](https://arxiv.org/abs/2402.01030) or [keeping tool results in the execution environment](https://www.anthropic.com/engineering/code-execution-with-mcp). What we changed is where a search sends its results. An RLM given a search tool still prints its snippets into the prompt. We point the same trick at retrieval instead.
 
@@ -68,13 +64,13 @@ Two things fall out of this:
 
 Same model, same retriever, same questions. The only thing we changed is the harness around the model.
 
-## Spray and pray
+## Spray and pray (shout out to [Tolga](https://www.linkedin.com/in/tolga-dincer/) for the name)
 
 Once retrieving stops costing context, the best strategy changes completely. We let the model pick *k* anywhere from 1 to 50, and nobody told it to go wide. It went wide anyway: it asked for 30 documents on most searches and maxed out at 50 on 14 to 22% of them.
 
 ![Pixel-art meme. A character in sunglasses holds a hose labelled search(q, k=50), spraying dozens of documents through the air into a big box labelled program state, DOCS, about 640k tokens held. Below the box, an arrow labelled grep_docs leads to a small prompt box of about 20k tokens. Big letters read SPRAY under the documents and AND PRAY under the prompt.](./media/fig-psr-spray-and-pray.svg "Spray: up to 50 whole documents a search. Pray: a regex over everything you’re holding.")
 
-“Spray and pray” is usually an insult. Here it works, because the praying isn’t luck. The agent greps across every document it holds, slices out the one that matches and prints a few hundred characters. Wide searches find evidence that narrow ones miss, and code keeps the prompt short enough to read well. (Literal matching is underrated here. [Sen et al.](https://arxiv.org/abs/2605.15184) found it often beats vector retrieval for agents.)
+The agent greps across every document it holds, slices out the one that matches and prints a few hundred characters. Wide searches find evidence that narrow ones miss, and code keeps the prompt short enough to read well. (Literal matching is underrated here. [Sen et al.](https://arxiv.org/abs/2605.15184) found it often beats vector retrieval for agents.)
 
 My favourite detail is that the REPL is what made the model spray. In one ablation we kept the exact same document store but had the model read it through read and grep tools instead of code. Left to choose, GPT-5 kept its searches narrow: it held a median of 41 documents against 105 for the REPL version, and answered 74.7% instead of 83.3%. Forced to take 25 documents per search, it climbed to 78.7%. That gap isn’t statistically significant on 150 questions, so take it as a strong hint rather than a law. Same model, same store, different behaviour, just because of the interface.
 
@@ -143,8 +139,6 @@ If you’re building a search agent, here’s the cheat sheet:
 |---|---|
 | misses evidence | search wider. Raise top-k before you engineer cleverer queries. |
 | has a prompt that keeps growing | keep documents in program state and print one line per search |
-| can’t safely run model-written code | read the same store through read and grep tools, at a cost of a few points |
-| still has to drop context | summarise it rather than delete it. Deleting cost the reference agent 7 points. |
 | has a weak retriever | fix retrieval first. Width won’t save you. |
 
 The bigger lesson for me is that the harness around a model decides which strategies are even affordable. With a better harness, the dumbest strategy in the room, *just do wide searches*, turns out to be the right one.
@@ -153,7 +147,7 @@ Next up is getting smaller models to do this well, by distilling or fine-tuning 
 
 ## Acknowledgements
 
-This was a spare-time project with Ismail Ben Ayed, Harshal Nandigramwar, Syed Qutub, Gehad Dahami, Dietlind Zühlke, N’Dah Jean Kouagou and Axel-Cyrille Ngonga Ngomo, from neuland.ai, TU Munich, TH Köln and the Data Science Group at Paderborn University. The [research page](#/research/agentic-search) has the full tables and ablations, and the [code is on GitHub](https://github.com/neulandAI/program-state-agents).
+Thanks to Ismail Ben Ayed, Gehad Dahami and [Tolga Dincer](https://www.linkedin.com/in/tolga-dincer/). The [research page](#/research/agentic-search) has the full tables and ablations, and the [code is on GitHub](https://github.com/neulandAI/program-state-agents).
 
 ## Citation
 
