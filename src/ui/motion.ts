@@ -183,6 +183,44 @@ export function mountMotion(root: HTMLElement, still: boolean): () => void {
     return () => {};
   }
 
+  // `steps N` (wide screens only): the next N blocks of the article scroll beside the pinned frame.
+  // On narrow screens they stay in the text, after the scene.
+  const sideMQ = matchMedia('(min-width: 1000px)');
+  const moved = new Map<Scene, { fig: HTMLElement; box: HTMLElement; els: Element[] }>();
+  const syncSteps = () => {
+    for (const s of scenes) {
+      const n = Number(s.el.dataset.steps ?? 0);
+      const fig = s.el.closest('figure') as HTMLElement | null;
+      if (!n || !fig) continue;
+      const m = moved.get(s);
+      if (sideMQ.matches && !m) {
+        const box = document.createElement('div');
+        box.className = 'scene-steps';
+        const els: Element[] = [];
+        for (let i = 0; i < n && fig.nextElementSibling; i++) {
+          const el = fig.nextElementSibling;
+          const step = document.createElement('div');
+          step.className = 'scene-step';
+          step.append(el);
+          box.append(step);
+          els.push(el);
+        }
+        s.el.append(box);
+        s.el.classList.add('scene--steps');
+        fig.classList.add('scene-fig--steps');
+        moved.set(s, { fig, box, els });
+      } else if (!sideMQ.matches && m) {
+        let ref: Element = m.fig;
+        for (const el of m.els) { ref.after(el); ref = el; }
+        m.box.remove();
+        s.el.classList.remove('scene--steps');
+        m.fig.classList.remove('scene-fig--steps');
+        moved.delete(s);
+      }
+    }
+  };
+  const onSideChange = () => { syncSteps(); onScroll(); };
+
   // scroll-scrubbed scenes
   let raf = 0;
   const update = () => {
@@ -203,24 +241,9 @@ export function mountMotion(root: HTMLElement, still: boolean): () => void {
     onScroll();
   };
   if (scenes.length) {
-    for (const s of scenes) {
-      s.el.classList.add('scene--live');
-      // `steps N`: the next N blocks of the article scroll over the pinned frame
-      const n = Number(s.el.dataset.steps ?? 0);
-      const fig = s.el.closest('figure');
-      if (n && fig) {
-        const box = document.createElement('div');
-        box.className = 'scene-steps';
-        for (let i = 0; i < n && fig.nextElementSibling; i++) {
-          const step = document.createElement('div');
-          step.className = 'scene-step';
-          step.append(fig.nextElementSibling);
-          box.append(step);
-        }
-        s.el.append(box);
-        fig.classList.add('scene-fig--steps');
-      }
-    }
+    for (const s of scenes) s.el.classList.add('scene--live');
+    syncSteps();
+    sideMQ.addEventListener('change', onSideChange);
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', onResize);
     update();
@@ -260,6 +283,7 @@ export function mountMotion(root: HTMLElement, still: boolean): () => void {
   return () => {
     removeEventListener('scroll', onScroll);
     removeEventListener('resize', onResize);
+    sideMQ.removeEventListener('change', onSideChange);
     if (raf) cancelAnimationFrame(raf);
     io?.disconnect();
   };

@@ -103,13 +103,12 @@ body.reading mark.ph { background: rgba(46, 91, 255, 0.1); color: #1630a8; outli
 .prose .scene-fig figcaption { max-width: 42rem; margin-left: auto; margin-right: auto; }
 .scene { position: relative; }
 .scene--live { height: 250vh; }
-/* With steps, the frame and the text share one grid cell: the text scrolls over the pinned frame. */
-.scene--live[data-steps] { height: auto; display: grid; }
-.scene--live[data-steps] > * { grid-area: 1 / 1; }
-.scene--live[data-steps] .scene-sticky { align-self: start; }
-.scene-steps { position: relative; z-index: 1; padding: 85vh 0 45vh; pointer-events: none; }
-.scene-step { pointer-events: auto; max-width: 34rem; margin: 0 auto 75vh; padding: 1.1rem 1.4rem; background: #f6f0e3; border: 1px solid rgba(21, 23, 34, 0.18); box-shadow: 6px 6px 0 rgba(22, 48, 168, 0.85); }
-@media (max-width: 600px) { .scene-step { margin-left: 0.75rem; margin-right: 1.25rem; } }
+/* With steps (wide screens): the frame pins on the left and the text scrolls beside it on the right. */
+.prose .scene-fig.scene-fig--steps { --side: min(calc(100vw - 3rem), 80rem); width: max(100%, var(--side)); margin-left: calc(50% - max(100%, var(--side)) / 2); }
+.scene--live.scene--steps { height: auto; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(17rem, 1fr); gap: 0 2.75rem; align-items: start; }
+.scene--live.scene--steps .scene-sticky { grid-column: 1; grid-row: 1; top: calc(var(--bar) + max(1.5rem, (100vh - var(--bar) - 36rem) / 2)); }
+.scene-steps { grid-column: 2; grid-row: 1; padding: 30vh 0 32vh; }
+.scene-step { margin: 0 0 55vh; padding: 0.2rem 0 0.2rem 1.25rem; border-left: 3px solid #1630a8; }
 .scene-step:last-child { margin-bottom: 0; }
 .scene-step > :first-child { margin-top: 0; }
 .scene-step > :last-child { margin-bottom: 0; }
