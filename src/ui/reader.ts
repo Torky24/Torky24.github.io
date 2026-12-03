@@ -32,11 +32,11 @@ export function docHTML(kind: 'writing' | 'research', slug: string): { html: str
         <header class="doc-head">
           <p class="doc-kicker">${w.date ? `<time datetime="${esc(w.date)}">${esc(fmtDate(w.date))}</time>` : '<span>Coming soon</span>'}<span>${w.status === 'upcoming' ? 'Reserved' : w.doc.readingMinutes + ' min read'}</span>${badge(w.status)}</p>
           <h1 id="doc-title" tabindex="-1">${inline(w.title)}</h1>
-          ${shown(w.description) ? `<p class="doc-dek">${inline(w.description)}</p>` : ''}
+          ${w.showDek && shown(w.description) ? `<p class="doc-dek">${inline(w.description)}</p>` : ''}
           ${notice[w.status] ? `<p class="doc-notice ${statusClass(w.status)}">${esc(notice[w.status])}</p>` : ''}
           ${w.tags.length ? `<ul class="doc-tags">${w.tags.filter(shown).map((t) => `<li>${inline(t)}</li>`).join('')}</ul>` : ''}
         </header>
-        ${toc(w.doc.toc)}
+        ${w.showToc ? toc(w.doc.toc) : ''}
         <div class="prose">${body}</div>
         <footer class="doc-foot">
           <p class="doc-by">${esc(site.person.name)}${shown(site.person.affiliation) ? ' · ' + esc(site.person.affiliation) : ''}</p>

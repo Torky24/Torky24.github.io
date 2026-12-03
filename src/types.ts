@@ -109,5 +109,9 @@ export interface WritingEntry {
   tags: string[];
   status: string; // published | upcoming | sample | draft
   order: number;
+  /** front matter `toc: false` hides the "On this page" index */
+  showToc: boolean;
+  /** front matter `dek: false` hides the description under the title (it still shows in the list) */
+  showDek: boolean;
   doc: MdModule;
 }

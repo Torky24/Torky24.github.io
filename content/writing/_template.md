@@ -8,6 +8,8 @@ tags: ["Tag"]
 status: published        # published | upcoming | draft (drafts only show in `npm run dev`) | sample
 order: 50                # only used to sort undated posts
 hidden: false
+# toc: false           # hide the "On this page" index
+# dek: false           # hide the description under the title (it still shows in the list)
 ---
 
 Write in Markdown.

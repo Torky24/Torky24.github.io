@@ -5,6 +5,8 @@ date: "2026-12-03"
 tags: ["Agentic search", "Context engineering", "Harness design", "Research"]
 status: published
 order: 12
+toc: false
+dek: false
 ---
 
 So you want your search agent to answer harder questions. Ask around and you’ll get a familiar list. Rewrite the query! Add a reranker! Go hybrid! Tune your chunk size! And whatever you do, keep top-k small, or the context window explodes.

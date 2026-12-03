@@ -52,6 +52,8 @@ export const writing: WritingEntry[] = Object.values(writingMods)
     tags: list(d.meta.tags),
     status: str(d.meta.status) || 'published',
     order: Number(d.meta.order ?? 100),
+    showToc: d.meta.toc !== false,
+    showDek: d.meta.dek !== false,
     doc: d,
   }))
   .sort((a, b) => {
