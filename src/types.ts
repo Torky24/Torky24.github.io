@@ -113,5 +113,7 @@ export interface WritingEntry {
   showToc: boolean;
   /** front matter `dek: false` hides the description under the title (it still shows in the list) */
   showDek: boolean;
+  /** front matter `motion: true` reveals figures and counts up numbers as you scroll */
+  motion: boolean;
   doc: MdModule;
 }

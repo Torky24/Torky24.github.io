@@ -97,3 +97,33 @@ body.reading mark.ph { background: rgba(46, 91, 255, 0.1); color: #1630a8; outli
 .doc-foot { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid rgba(21, 23, 34, 0.15); font-family: var(--f-sans); font-size: 0.95rem; }
 .doc-by { color: #4a4f66; margin: 0 0 1rem; }
 .doc-foot nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; }
+
+/* Scroll scenes (```scene blocks, src/ui/motion.ts): the frame sticks while the block scrolls by. */
+.prose .scene-fig { --w: min(calc(100vw - 2rem), 62rem, calc((100vh - var(--bar) - 4rem) * 1.44)); width: max(100%, var(--w)); margin: 2.2em 0 2.2em calc(50% - max(100%, var(--w)) / 2); }
+.prose .scene-fig figcaption { max-width: 42rem; margin-left: auto; margin-right: auto; }
+.scene { position: relative; }
+.scene--live { height: 250vh; }
+/* With steps, the frame and the text share one grid cell: the text scrolls over the pinned frame. */
+.scene--live[data-steps] { height: auto; display: grid; }
+.scene--live[data-steps] > * { grid-area: 1 / 1; }
+.scene--live[data-steps] .scene-sticky { align-self: start; }
+.scene-steps { position: relative; z-index: 1; padding: 85vh 0 45vh; pointer-events: none; }
+.scene-step { pointer-events: auto; max-width: 34rem; margin: 0 auto 75vh; padding: 1.1rem 1.4rem; background: #f6f0e3; border: 1px solid rgba(21, 23, 34, 0.18); box-shadow: 6px 6px 0 rgba(22, 48, 168, 0.85); }
+@media (max-width: 600px) { .scene-step { margin-left: 0.75rem; margin-right: 1.25rem; } }
+.scene-step:last-child { margin-bottom: 0; }
+.scene-step > :first-child { margin-top: 0; }
+.scene-step > :last-child { margin-bottom: 0; }
+.scene-fig--steps > figcaption { display: none; }
+.scene--live .scene-sticky { position: sticky; top: calc(var(--bar) + max(1rem, (100vh - var(--bar) - var(--w) / 1.44) / 2)); }
+.scene-sticky.viz-frame { overflow: hidden; }
+.scene-sticky svg { display: block; width: 100%; min-width: 0; height: auto; }
+@media (max-width: 600px) {
+  .prose .scene-fig { --w: calc(100vw - 1.5rem); }
+  .scene--live .scene-sticky { top: calc(var(--bar) + 0.5rem); }
+}
+
+/* Articles with `motion: true`: figures and numbers rise in as they appear. */
+@media (prefers-reduced-motion: no-preference) {
+  .doc[data-motion] .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .doc[data-motion] .reveal.in { opacity: 1; transform: none; }
+}

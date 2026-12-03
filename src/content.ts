@@ -54,6 +54,7 @@ export const writing: WritingEntry[] = Object.values(writingMods)
     order: Number(d.meta.order ?? 100),
     showToc: d.meta.toc !== false,
     showDek: d.meta.dek !== false,
+    motion: d.meta.motion === true,
     doc: d,
   }))
   .sort((a, b) => {

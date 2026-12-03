@@ -5,6 +5,7 @@ import './styles/reading.css';
 import { site, mediaUrl, plateUrl } from './content';
 import { shellHTML, journeyHTML, NAV } from './ui/journey';
 import { docHTML, notFoundHTML } from './ui/reader';
+import { mountMotion } from './ui/motion';
 import { ditherInto, monogramSVG } from './ui/avatar';
 import { parse, onRoute, type Route, type Section } from './router';
 import { scrollToU, SHOTS } from './world/timeline';
@@ -310,6 +311,7 @@ function jumpTo(id: Section, animate = true) {
 }
 
 /* ── reader (calm article layout) ───────────────────────────────── */
+let unmountMotion: () => void = () => {};
 function openDoc(kind: 'writing' | 'research', slug: string) {
   if (!reading) journeyScroll = scrollY;
   reading = true;
@@ -319,6 +321,7 @@ function openDoc(kind: 'writing' | 'research', slug: string) {
   document.body.classList.add('reading');
   journey.hidden = true;
   reader.hidden = false;
+  unmountMotion();
   reader.innerHTML = d ? d.html : notFoundHTML(`${kind}/${slug}`);
   world?.stop();
   document.title = `${(d?.title ?? 'Not found').replace(/[[\]]/g, '')} | ${site.person.name}`;
@@ -333,9 +336,12 @@ function openDoc(kind: 'writing' | 'research', slug: string) {
     });
   }
   $('#doc-title')?.focus({ preventScroll: true });
+  unmountMotion = mountMotion(reader, isStill() || reduceMQ.matches);
 }
 
 function closeDoc() {
+  unmountMotion();
+  unmountMotion = () => {};
   reading = false;
   document.body.classList.remove('reading');
   reader.hidden = true;

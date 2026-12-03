@@ -12,6 +12,8 @@
  *   A local .svg in such a paragraph is inlined, so its text uses the site's fonts;
  *   the alt text becomes its accessible label.
  * - A ```stats fence becomes a row of big numbers, one "value | label" per line.
+ * - A ```scene fence becomes a scroll-driven animation (src/ui/motion.ts): name, caption, description,
+ *   and optionally `steps N`: the next N blocks of the article scroll over the pinned animation.
  * - Relative image paths are imported through Vite, so they are fingerprinted
  *   for GitHub Pages and inlined in the single-file build.
  */
@@ -100,6 +102,13 @@ export function markdown(): Plugin {
           },
           code(token: Tokens.Code) {
             const lang = (token.lang || '').trim().split(/\s+/)[0];
+            if (lang === 'scene') {
+              // ```scene: line 1 = scene name, line 2 = caption, line 3 = description for screen readers
+              const [name = '', caption = '', label = '', stepsLine = ''] = token.text.split('\n').map((l) => l.trim());
+              const steps = Number(stepsLine.match(/^steps\s+(\d+)$/)?.[1] ?? 0);
+              const cap = caption ? `<figcaption>${esc(caption)}</figcaption>` : '';
+              return `<figure class="scene-fig"><div class="scene" data-scene="${esc(name)}"${steps ? ` data-steps="${steps}"` : ''}><div class="scene-sticky viz-frame" role="img" aria-label="${esc(label || caption)}"></div></div>${cap}</figure>\n`;
+            }
             if (lang === 'stats') {
               const items = token.text.split('\n').filter((l) => l.trim()).map((l) => {
                 const [v, ...rest] = l.split('|');

@@ -7,6 +7,7 @@ status: published
 order: 12
 toc: false
 dek: false
+motion: true
 ---
 
 So you want your search agent to answer harder questions. Ask around and you’ll get a familiar list. Rewrite the query! Add a reranker! Go hybrid! Tune your chunk size! And whatever you do, keep top-k small, or the context window explodes.
@@ -31,7 +32,14 @@ A sensible person would do something else. Leave the books on a trolley next to 
 
 Let’s put numbers on the notebook. [BrowseComp-Plus](https://arxiv.org/abs/2508.06600) is our testbed: 830 hard questions from [BrowseComp](https://arxiv.org/abs/2504.12516) over a fixed corpus of about 100k web pages, with labels for which documents hold the answer. The search agent that ships with it gets five results per search, each cut to its first 512 tokens. That’s 2,560 tokens stapled on per search. It averages about 21 searches per question, so its median final prompt is 63.5k tokens. Fine so far.
 
-That’s the standard harness. Our agent searches wide and keeps whole documents, and it ends up holding a median of **638k tokens** of documents per question. In the standard harness, all of that would have to go into the prompt. GPT-5 takes at most 272k tokens of input, so it doesn’t fit. It isn’t even close.
+```scene
+context
+Keep scrolling: eight searches of 30 whole documents each, through both harnesses.
+Animation of eight wide searches. In the standard harness every result goes into the prompt, which passes GPT-5's 272k-token input limit on the fourth search and ends near 640k. In our harness the same documents fly into a DOCS dictionary outside the prompt, about 640k tokens held, while the prompt grows only to about 21k.
+steps 3
+```
+
+That’s the standard harness. Our agent searches wide and keeps whole documents, and it ends up holding a median of **638k tokens** of documents per question. In the standard harness, all of that would have to go into the prompt. GPT-5 takes at most 272k tokens of input (its 400k context window keeps 128k for output), so it doesn’t fit. It isn’t even close.
 
 And even when it fits, a fat prompt isn’t free. Models read worse as prompts grow, even when the answer is sitting right there. Chroma calls this [context rot](https://www.trychroma.com/research/context-rot), and it’s the long-running version of [lost in the middle](https://arxiv.org/abs/2307.03172). On the questions where the reference agent had already found every piece of evidence, it still got only 83% right, and on its longest prompts that fell to 29%.
 
@@ -147,7 +155,7 @@ Next up is getting smaller models to do this well, by distilling or fine-tuning 
 
 ## Acknowledgements
 
-Thanks to Ismail Ben Ayed, Gehad Dahami and [Tolga Dincer](https://www.linkedin.com/in/tolga-dincer/). The [research page](#/research/agentic-search) has the full tables and ablations, and the [code is on GitHub](https://github.com/neulandAI/program-state-agents).
+Thanks to [Ismail Ben Ayed](https://www.linkedin.com/in/ismail-ben-ayed-518b11209/), [Gehad Dahami](https://www.linkedin.com/in/gehad-dahami/) and [Tolga Dincer](https://www.linkedin.com/in/tolga-dincer/). The [research page](#/research/agentic-search) has the full tables and ablations, and the [code is on GitHub](https://github.com/neulandAI/program-state-agents).
 
 ## Citation
 

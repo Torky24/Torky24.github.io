@@ -27,7 +27,7 @@ export function docHTML(kind: 'writing' | 'research', slug: string): { html: str
     const body = site.showPlaceholders ? markPlaceholders(w.doc.html) : w.doc.html;
     return {
       title: w.title,
-      html: `<article class="doc">
+      html: `<article class="doc"${w.motion ? ' data-motion' : ''}>
         <p class="doc-back"><a href="#/writing">← All writing</a></p>
         <header class="doc-head">
           <p class="doc-kicker">${w.date ? `<time datetime="${esc(w.date)}">${esc(fmtDate(w.date))}</time>` : '<span>Coming soon</span>'}<span>${w.status === 'upcoming' ? 'Reserved' : w.doc.readingMinutes + ' min read'}</span>${badge(w.status)}</p>
